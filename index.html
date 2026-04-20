@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Байкал.Eco</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #e2e8f0; --accent: #10b981; --border: #334155; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 70px; min-height: 100vh; }
+    .header { text-align: center; margin-bottom: 24px; }
+    .header h1 { font-size: 22px; margin-bottom: 4px; }
+    .header p { color: #94a3b8; font-size: 14px; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 16px; }
+    .tab { background: var(--card); border: 1px solid var(--border); padding: 8px 12px; border-radius: 12px; white-space: nowrap; cursor: pointer; }
+    .tab.active { background: var(--accent); color: #000; border-color: var(--accent); }
+    .screen { display: none; }
+    .screen.active { display: block; animation: fadeIn 0.3s; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); }
+    .checklist-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .checklist-item:last-child { border-bottom: none; }
+    .checkbox { width: 24px; height: 24px; border: 2px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .checkbox.checked { background: var(--accent); border-color: var(--accent); }
+    .checkbox.checked::after { content: '✓'; color: #000; font-weight: bold; }
+    .points { text-align: center; font-size: 28px; font-weight: bold; color: var(--accent); margin: 16px 0; }
+    .btn { width: 100%; padding: 14px; background: var(--accent); color: #000; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 12px; }
+    .map-placeholder { background: #0f172a; border: 1px dashed var(--border); border-radius: 12px; height: 180px; display: flex; align-items: center; justify-content: center; color: #64748b; }
+    .edu-card { background: var(--card); padding: 12px; border-radius: 12px; margin-bottom: 10px; border-left: 4px solid var(--accent); }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0; z-index: 100; }
+    .nav-item { text-align: center; font-size: 12px; color: #94a3b8; cursor: pointer; }
+    .nav-item.active { color: var(--accent); }
+    .nav-icon { font-size: 20px; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🌊 Байкал.Eco</h1>
+    <p>Ваш цифровой гид по ответственному туризму</p>
+  </div>
+
+  <div id="screen-checklist" class="screen active">
+    <div class="points">💎 <span id="score">0</span> / 7 баллов</div>
+    <div class="card" id="checklist-container"></div>
+    <button class="btn" onclick="saveProgress()">💾 Сохранить прогресс</button>
+  </div>
+
+  <div id="screen-map" class="screen">
+    <div class="card">
+      <h3 style="margin-bottom: 12px;">📍 Умная карта маршрутов</h3>
+      <div class="map-placeholder">🗺️ Оффлайн-карта загрузится при подключении к сети</div>
+      <ul style="margin-top: 12px; padding-left: 20px; color: #cbd5e1;">
+        <li>✅ Разрешённые тропы</li>
+        <li>🚻 Экотуалеты и точки сбора</li>
+        <li>📞 Контакты рейнджеров</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="screen-loyalty" class="screen">
+    <div class="card">
+      <h3>🎁 Система лояльности</h3>
+      <p style="margin: 12px 0; color: #94a3b8;">Обменивайте баллы на реальные преимущества:</p>
+      <div class="edu-card">🔹 3 балла → Скидка 10% в «зелёных» кафе</div>
+      <div class="edu-card">🔹 5 баллов → Доступ к волонтёрским слотам</div>
+      <div class="edu-card">🔹 7 баллов → Цифровой сертификат «Ответственный турист»</div>
+    </div>
+  </div>
+
+  <div id="screen-transparency" class="screen">
+    <div class="card">
+      <h3>📊 Прозрачность эко-сборов</h3>
+      <p style="margin: 12px 0; color: #94a3b8;">Куда направляются средства:</p>
+      <div style="display: grid; gap: 10px; margin-top: 8px;">
+        <div class="edu-card">♻️ 45% → Уборка и переработка</div>
+        <div class="edu-card">🛤️ 30% → Маркировка троп и экотуалеты</div>
+        <div class="edu-card">🌲 25% → Просвещение и волонтёрство</div>
+      </div>
+      <button class="btn" style="margin-top: 16px; background: #334155; color: #e2e8f0;">📥 Скачать публичный отчёт (PDF)</button>
+    </div>
+  </div>
+
+  <div id="screen-edu" class="screen">
+    <div class="card">
+      <h3>🎓 Микро-обучение</h3>
+      <div class="edu-card">📖 <b>Правило 1:</b> Не сходите с маркированных троп. Эрозия почвы восстанавливается 10–20 лет.</div>
+      <div class="edu-card">🦭 <b>Правило 2:</b> Не кормите нерп и птиц. Это нарушает пищевую цепочку.</div>
+      <div class="edu-card">♻️ <b>Правило 3:</b> Забирайте весь мусор с собой. Пластик в холодной воде не разлагается десятилетиями.</div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="switchTab('checklist')"><div class="nav-icon">✅</div>Чек-лист</div>
+    <div class="nav-item" onclick="switchTab('map')"><div class="nav-icon">📍</div>Карта</div>
+    <div class="nav-item" onclick="switchTab('loyalty')"><div class="nav-icon">💎</div>Бонусы</div>
+    <div class="nav-item" onclick="switchTab('transparency')"><div class="nav-icon">📊</div>Отчёт</div>
+    <div class="nav-item" onclick="switchTab('edu')"><div class="nav-icon">🎓</div>Обучение</div>
+  </div>
+
+  <script>
+    const checklistData = [
+      { id: 1, text: "Взял многоразовую бутылку и контейнер для еды", checked: false },
+      { id: 2, text: "Изучил разрешённые маршруты и не планирую отклоняться", checked: false },
+      { id: 3, text: "Возьму пакет для сбора мусора с собой", checked: false },
+      { id: 4, text: "Не буду кормить диких животных и птиц", checked: false },
+      { id: 5, text: "Поддержу местный бизнес (гиды, кафе, сувениры)", checked: false },
+      { id: 6, text: "Пользуюсь биоразлагаемой косметикой/мылом", checked: false },
+      { id: 7, text: "Поделюсь правилами с попутчиками", checked: false }
+    ];
+
+    function loadChecklist() {
+      const saved = JSON.parse(localStorage.getItem('baikal_eco_progress') || '[]');
+      checklistData.forEach(item => item.checked = saved.includes(item.id));
+      renderChecklist();
+      updateScore();
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('checklist-container');
+      container.innerHTML = '';
+      checklistData.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'checklist-item';
+        div.innerHTML = `
+          <div class="checkbox ${item.checked ? 'checked' : ''}" onclick="toggleCheck(${item.id})"></div>
+          <div style="font-size: 14px;">${item.text}</div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function toggleCheck(id) {
+      const item = checklistData.find(i => i.id === id);
+      item.checked = !item.checked;
+      renderChecklist();
+      updateScore();
+      saveProgress();
+    }
+
+    function updateScore() {
+      const score = checklistData.filter(i => i.checked).length;
+      document.getElementById('score').textContent = score;
+    }
+
+    function saveProgress() {
+      const checkedIds = checklistData.filter(i => i.checked).map(i => i.id);
+      localStorage.setItem('baikal_eco_progress', JSON.stringify(checkedIds));
+      Telegram.WebApp.showAlert('Прогресс сохранён! Спасибо за ответственное путешествие 🌿');
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + tabName).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+    }
+
+    window.onload = () => {
+      loadChecklist();
+      Telegram.WebApp.ready();
+      Telegram.WebApp.expand();
+    };
+  </script>
+</body>
+</html>
